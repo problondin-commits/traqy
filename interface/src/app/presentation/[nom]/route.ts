@@ -7,12 +7,12 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { cookies } from "next/headers";
 
-// Présentations investisseurs : un code partagé. Page « Préparation » (pour Tom seul) : son propre code et son propre cookie.
+// Présentations investisseurs : ouvertes sans code (décision de Tom, 30/11/2026). Page « Préparation » (pour Tom seul) : son propre code et son propre cookie.
 const INVESTISSEURS = { empreinte: "65c8982bceb0c2ad992db5a424076221e593b1b71069a029bfd2b289c080e102", cookie: "traqy_presentation" };
 const PREPARATION = { empreinte: "6ecb1244fd61174676d239e62df9f14b8734ecb5137171d2814cf1eac22af640", cookie: "traqy_preparation" };
-const FICHIERS: Record<string, { fichier: string; acces: { empreinte: string; cookie: string } }> = {
-  pitch: { fichier: "pitch.html", acces: INVESTISSEURS },
-  "deep-dive": { fichier: "deep-dive.html", acces: INVESTISSEURS },
+const FICHIERS: Record<string, { fichier: string; acces: { empreinte: string; cookie: string } | null }> = {
+  pitch: { fichier: "pitch.html", acces: null },
+  "deep-dive": { fichier: "deep-dive.html", acces: null },
   preparation: { fichier: "preparation.html", acces: PREPARATION },
 };
 const TRENTE_JOURS = 60 * 60 * 24 * 30;
@@ -52,7 +52,7 @@ export async function GET(_requete: Request, { params }: RouteContext<"/presenta
   const entree = FICHIERS[nom];
   if (!entree) return new Response("Introuvable", { status: 404 });
   const pot = await cookies();
-  if (!codeValide(pot.get(entree.acces.cookie)?.value, entree.acces.empreinte)) return pageCode(nom, false);
+  if (entree.acces && !codeValide(pot.get(entree.acces.cookie)?.value, entree.acces.empreinte)) return pageCode(nom, false);
   const html = await readFile(path.join(process.cwd(), "presentations", entree.fichier), "utf8");
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", ...ENTETES } });
 }
@@ -61,6 +61,7 @@ export async function POST(requete: Request, { params }: RouteContext<"/presenta
   const { nom } = await params;
   const entree = FICHIERS[nom];
   if (!entree) return new Response("Introuvable", { status: 404 });
+  if (!entree.acces) return Response.redirect(new URL(`/presentation/${nom}`, requete.url), 303);
   const code = String((await requete.formData()).get("code") ?? "");
   if (!codeValide(code, entree.acces.empreinte)) return pageCode(nom, true);
   const pot = await cookies();
