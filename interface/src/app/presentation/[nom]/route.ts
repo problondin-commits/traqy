@@ -13,6 +13,7 @@ const PREPARATION = { empreinte: "6ecb1244fd61174676d239e62df9f14b8734ecb5137171
 const FICHIERS: Record<string, { fichier: string; acces: { empreinte: string; cookie: string } | null }> = {
   pitch: { fichier: "pitch.html", acces: null },
   "deep-dive": { fichier: "deep-dive.html", acces: null },
+  synthese: { fichier: "synthese.html", acces: null },
   preparation: { fichier: "preparation.html", acces: PREPARATION },
 };
 const TRENTE_JOURS = 60 * 60 * 24 * 30;
